@@ -1,0 +1,9 @@
+PLACEHOLDER FOR ADAPTIVE APP ICON FOREGROUND
+
+Please replace this file with your adaptive app icon foreground:
+- File name: app_icon_foreground.png
+- Size: 108x108 pixels (for adaptive icons)
+- Format: PNG with transparency
+- Design: Main StudyHub logo element
+
+This will be overlaid on the adaptive_icon_background color (#5B86E5) to create adaptive app icons on Android 8+.

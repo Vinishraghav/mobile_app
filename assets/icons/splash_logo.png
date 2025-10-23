@@ -1,0 +1,9 @@
+PLACEHOLDER FOR SPLASH SCREEN LOGO
+
+Please replace this file with your splash screen logo:
+- File name: splash_logo.png
+- Size: Around 200x200 pixels (will be centered)
+- Format: PNG with transparency
+- Design: StudyHub logo or StudyHub text
+
+This logo will appear on the blue (#5B86E5) splash screen background when the app launches.
