@@ -5,7 +5,8 @@ import '../../../core/widgets/base/base_screen.dart';
 import '../../widgets/common/studyhub_button.dart';
 import '../../widgets/common/studyhub_input.dart';
 import '../../widgets/common/studyhub_card.dart';
-import '../../../core/theme/study_hub_theme.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/app_providers.dart';
 
 class GroupsScreen extends BaseStatefulScreen {
@@ -420,7 +421,7 @@ class _GroupCard extends StatelessWidget {
           // Description
           Text(
             data.description,
-            style: StudyHubTextStyles.body2,
+            style: Theme.of(context).textTheme.bodyMedium,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -433,14 +434,13 @@ class _GroupCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Last activity: ${data.lastActivity}',
-                  style: StudyHubTextStyles.body3,
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
               StudyHubButton(
                 text: data.isJoined ? 'Leave' : 'Join',
                 onPressed: data.isJoined ? onLeave : onJoin,
-                variant: data.isJoined ? ButtonVariant.outline : ButtonVariant.primary,
-                size: ButtonSize.small,
+                backgroundColor: data.isJoined ? AppColors.gray400 : AppColors.primaryBlue,
               ),
             ],
           ),
@@ -469,19 +469,19 @@ class _EmptyGroupsState extends StatelessWidget {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: StudyHubColors.gray200,
+              color: AppColors.gray200,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Icon(
               Icons.group_outlined,
               size: 40,
-              color: StudyHubColors.textTertiary,
+              color: AppColors.textTertiary,
             ),
           ),
           const SizedBox(height: 24),
           Text(
             'No groups found',
-            style: StudyHubTextStyles.headline6,
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
           Text(
@@ -490,8 +490,8 @@ class _EmptyGroupsState extends StatelessWidget {
                 : filter == 'joined'
                     ? 'You haven\'t joined any groups yet'
                     : 'No groups available in this category',
-            style: StudyHubTextStyles.body1.copyWith(
-              color: StudyHubColors.textSecondary,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AppColors.textSecondary,
             ),
             textAlign: TextAlign.center,
           ),
@@ -508,7 +508,6 @@ class _EmptyGroupsState extends StatelessWidget {
                 builder: (context) => const CreateGroupModal(),
               );
             },
-            variant: ButtonVariant.primary,
           ),
         ],
       ),
@@ -529,10 +528,10 @@ class _CreateGroupFAB extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 80, right: 24),
       child: FloatingActionButton(
         onPressed: onPressed,
-        backgroundColor: StudyHubColors.successColor,
+        backgroundColor: AppColors.success,
         child: const Icon(
           Icons.add,
-          color: StudyHubColors.textInverse,
+          color: AppColors.textInverse,
           size: 28,
         ),
       ),
@@ -591,7 +590,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.9,
       decoration: const BoxDecoration(
-        color: StudyHubColors.surfaceColor,
+        color: AppColors.surfaceLight,
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       child: Column(
@@ -603,14 +602,14 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
               children: [
                 Text(
                   'Create Study Group',
-                  style: StudyHubTextStyles.headline5,
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const Spacer(),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close),
                   style: IconButton.styleFrom(
-                    backgroundColor: StudyHubColors.gray100,
+                    backgroundColor: AppColors.gray100,
                   ),
                 ),
               ],
@@ -625,7 +624,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 children: [
                   // Group name
-                  StudyHubTextField(
+                  StudyHubInput(
                     label: 'Group Name',
                     hintText: 'Enter group name',
                     controller: _nameController,
@@ -642,7 +641,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                   const SizedBox(height: 16),
 
                   // Group description
-                  StudyHubTextField(
+                  StudyHubInput(
                     label: 'Description',
                     hintText: 'Describe your study group',
                     controller: _descriptionController,
@@ -662,16 +661,16 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                   // Category
                   Text(
                     'Category',
-                    style: StudyHubTextStyles.label,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     value: _selectedCategory,
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: StudyHubColors.gray100,
+                      fillColor: AppColors.gray100,
                       border: OutlineInputBorder(
-                        borderRadius: StudyHubBorderRadius.medium,
+                        borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide.none,
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -693,7 +692,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                   // Icon selection
                   Text(
                     'Icon',
-                    style: StudyHubTextStyles.label,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
                   const SizedBox(height: 8),
                   SizedBox(
@@ -714,13 +713,13 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                             margin: const EdgeInsets.only(right: 12),
                             decoration: BoxDecoration(
                               color: _selectedIcon == _icons[index]
-                                  ? StudyHubColors.primaryColor
-                                  : StudyHubColors.gray100,
+                                  ? AppColors.primaryBlue
+                                  : AppColors.gray100,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: _selectedIcon == _icons[index]
-                                    ? StudyHubColors.primaryColor
-                                    : StudyHubColors.gray200,
+                                    ? AppColors.primaryBlue
+                                    : AppColors.gray200,
                                 width: 2,
                               ),
                             ),
@@ -743,7 +742,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                     children: [
                       Text(
                         'Private Group',
-                        style: StudyHubTextStyles.body1,
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
                       Switch(
                         value: _isPrivate,
@@ -752,7 +751,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                             _isPrivate = value;
                           });
                         },
-                        activeThumbColor: StudyHubColors.primaryColor,
+                        activeColor: AppColors.primaryBlue,
                       ),
                     ],
                   ),
@@ -762,25 +761,25 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: StudyHubColors.infoColor.withOpacity(0.1),
+                        color: AppColors.info.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: StudyHubColors.infoColor.withOpacity(0.3),
+                          color: AppColors.info.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Row(
                         children: [
                           const Icon(
                             Icons.info_outline,
-                            color: StudyHubColors.infoColor,
+                            color: AppColors.info,
                             size: 20,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Private groups require approval to join and are not visible in public search.',
-                              style: StudyHubTextStyles.body3.copyWith(
-                                color: StudyHubColors.infoColor,
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppColors.info,
                               ),
                             ),
                           ),
@@ -793,13 +792,14 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                   // Invite members
                   Text(
                     'Invite Members (Optional)',
-                    style: StudyHubTextStyles.label,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
-                        child: StudyHubTextField(
+                        child: StudyHubInput(
+                          label: 'Invite Members (Optional)',
                           hintText: 'Enter email address',
                           controller: _inviteController,
                         ),
@@ -808,8 +808,8 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                       ElevatedButton(
                         onPressed: _addInvite,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: StudyHubColors.primaryColor,
-                          foregroundColor: StudyHubColors.textInverse,
+                          backgroundColor: AppColors.primaryBlue,
+                          foregroundColor: AppColors.textInverse,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -829,10 +829,10 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                       children: _invites.map((email) => Chip(
                         label: Text(email),
                         onDeleted: () => _removeInvite(email),
-                        deleteIconColor: StudyHubColors.errorColor,
-                        backgroundColor: StudyHubColors.primaryColor.withOpacity(0.1),
-                        labelStyle: StudyHubTextStyles.body3.copyWith(
-                          color: StudyHubColors.primaryColor,
+                        deleteIconColor: AppColors.error,
+                        backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.1),
+                        labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.primaryBlue,
                         ),
                       )).toList(),
                     ),
@@ -889,7 +889,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Group "${_nameController.text}" created successfully!'),
-            backgroundColor: StudyHubColors.successColor,
+            backgroundColor: AppColors.success,
           ),
         );
       }
@@ -898,7 +898,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to create group: $e'),
-            backgroundColor: StudyHubColors.errorColor,
+            backgroundColor: AppColors.error,
           ),
         );
       }

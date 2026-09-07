@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:path/path.dart' as path;
+import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:io';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/storage_service.dart';
-import '../../../core/services/auth_service.dart';
-import '../../common/custom_toast.dart';
+import '../common/custom_toast.dart';
 
 /// ResourcesTab - Shared files and resources with Firebase integration
 class ResourcesTab extends StatefulWidget {
@@ -19,14 +19,14 @@ class ResourcesTab extends StatefulWidget {
 
 class _ResourcesTabState extends State<ResourcesTab> {
   final StorageService _storageService = StorageService();
-  final AuthService _authService = AuthService();
+  bool _isUploading = false;
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
         _buildResourcesList(),
-        _buildUploadFAB(),
+        if (!_isUploading) _buildUploadFAB(),
       ],
     );
   }
@@ -105,10 +105,7 @@ class _ResourcesTabState extends State<ResourcesTab> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Center(
-                child: Text(
-                  fileIcon,
-                  style: TextStyle(fontSize: 24),
-                ),
+                child: Icon(fileIcon, color: fileColor, size: 24),
               ),
             ),
 
@@ -127,6 +124,8 @@ class _ResourcesTabState extends State<ResourcesTab> {
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
 
                   const SizedBox(height: 4),
@@ -135,7 +134,7 @@ class _ResourcesTabState extends State<ResourcesTab> {
                   Row(
                     children: [
                       Text(
-                        '${_storageService.formatFileSize(resourceData['size'] ?? 0)} • ${resourceData['type']?.toUpperCase() ?? 'UNKNOWN'}',
+                        '${_storageService.formatFileSize(resourceData['size'] ?? 0)} • ${resourceData['type']?.toString().toUpperCase() ?? 'UNKNOWN'}',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -148,7 +147,7 @@ class _ResourcesTabState extends State<ResourcesTab> {
 
                   // Upload info
                   Text(
-                    'by ${resourceData['uploadedByName'] ?? 'Unknown'} • ${resourceData['timeAgo'] ?? 'Recently'}',
+                    'by ${resourceData['uploadedByName'] ?? 'Unknown'}',
                     style: TextStyle(
                       fontSize: 11,
                       color: AppColors.textLight,
@@ -238,28 +237,32 @@ class _ResourcesTabState extends State<ResourcesTab> {
   }
 
   Future<void> _handleUpload() async {
-    // Pick file
-    final pickedFile = await _storageService.pickFile();
-
-    if (pickedFile == null) return;
-
-    // Show upload progress dialog
-    _showUploadDialog(pickedFile.name);
+    setState(() => _isUploading = true);
 
     try {
-      // Upload file
-      final downloadUrl = await _storageService.uploadFile(
-        filePath: pickedFile.path!,
-        fileName: pickedFile.name,
-        groupId: widget.groupId,
-        onProgress: (progress) {
-          // Update progress in dialog if needed
-          print('Upload progress: ${(progress * 100).toStringAsFixed(1)}%');
-        },
-      );
+      // Pick file (returns dart:io File)
+      final File? pickedFile = await _storageService.pickFile();
+
+      if (pickedFile == null) {
+        setState(() => _isUploading = false);
+        return;
+      }
+
+      // Get file info
+      final fileName = pickedFile.path.split('/').last.split('\\').last;
+      final fileSize = await pickedFile.length();
+      final fileExtension = fileName.split('.').last;
+      final fileType = _storageService.getFileType(fileExtension);
+
+      // Show upload dialog
+      _showUploadDialog(fileName);
+
+      // Upload file to Firebase Storage
+      final filePath = 'groups/${widget.groupId}/resources/${DateTime.now().millisecondsSinceEpoch}_$fileName';
+      final downloadUrl = await _storageService.uploadFile(pickedFile, filePath);
 
       // Close progress dialog
-      Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop();
 
       if (downloadUrl != null) {
         // Add resource to Firestore
@@ -268,34 +271,45 @@ class _ResourcesTabState extends State<ResourcesTab> {
             .doc(widget.groupId)
             .collection('resources')
             .add({
-          'name': pickedFile.name,
-          'type': _storageService.getFileType(path.extension(pickedFile.name).replaceFirst('.', '')),
-          'size': pickedFile.size,
+          'name': fileName,
+          'type': fileType,
+          'size': fileSize,
           'url': downloadUrl,
-          'uploadedBy': _authService.currentUserId,
-          'uploadedByName': _authService.currentUser?.displayName ?? 'Anonymous',
+          'uploadedBy': FirebaseAuth.instance.currentUser?.uid ?? 'unknown',
+          'uploadedByName': FirebaseAuth.instance.currentUser?.displayName ?? 'Anonymous',
           'uploadedAt': FieldValue.serverTimestamp(),
         });
 
-        CustomToast.show(
-          context,
-          'File uploaded successfully!',
-          ToastType.success,
-        );
+        if (mounted) {
+          CustomToast.show(
+            context,
+            'File uploaded successfully!',
+            ToastType.success,
+          );
+        }
       } else {
+        if (mounted) {
+          CustomToast.show(
+            context,
+            'Upload failed. Please try again.',
+            ToastType.error,
+          );
+        }
+      }
+    } catch (e) {
+      print('Upload error: $e');
+      if (mounted) {
+        Navigator.of(context).pop();
         CustomToast.show(
           context,
-          'Upload failed. Please try again.',
+          'Upload failed: $e',
           ToastType.error,
         );
       }
-    } catch (e) {
-      Navigator.of(context).pop();
-      CustomToast.show(
-        context,
-        'Upload failed: $e',
-        ToastType.error,
-      );
+    } finally {
+      if (mounted) {
+        setState(() => _isUploading = false);
+      }
     }
   }
 
@@ -326,33 +340,28 @@ class _ResourcesTabState extends State<ResourcesTab> {
       return;
     }
 
-    // In a real app, you would use url_launcher to open the file
     CustomToast.show(
       context,
       'Opening $fileName...',
       ToastType.info,
     );
 
-    // TODO: Implement actual file download/open functionality
-    // You can use url_launcher: ^6.2.2 for this
+    // TODO: Implement actual file download using url_launcher
+    // launch(url);
   }
 
   Color _getFileColor(String type) {
     switch (type.toLowerCase()) {
       case 'pdf':
         return Colors.red;
-      case 'ppt':
-      case 'pptx':
+      case 'presentation':
         return Colors.orange;
-      case 'doc':
-      case 'docx':
+      case 'document':
         return Colors.blue;
       case 'image':
         return Colors.green;
       case 'video':
         return Colors.purple;
-      case 'link':
-        return Colors.teal;
       default:
         return AppColors.gray500;
     }

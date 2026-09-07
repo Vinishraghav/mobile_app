@@ -1,0 +1,606 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../data/models/group_model.dart';
+import '../../widgets/common/index.dart';
+import 'group_chat_screen.dart';
+
+/// GroupsScreen - Study groups with real-time chat integration
+///
+/// Features:
+/// - Demo study groups with live chat data
+/// - Online member indicators
+/// - Last message previews
+/// - Unread message badges
+/// - Filter chips for organization
+/// - Direct navigation to group chat screens
+/// - Real-time activity simulation
+class GroupsScreen extends StatefulWidget {
+  const GroupsScreen({super.key});
+
+  @override
+  State<GroupsScreen> createState() => _GroupsScreenState();
+}
+
+class _GroupsScreenState extends State<GroupsScreen> {
+  String _selectedFilter = 'All';
+
+  // Demo groups data
+  final List<Map<String, dynamic>> _demoGroups = [
+    {
+      'id': '1',
+      'name': 'Flutter Development',
+      'description': 'Learn Flutter from basics to advanced concepts',
+      'memberCount': 12,
+      'onlineCount': 3,
+      'category': 'Computer Science',
+      'icon': '🚀',
+      'gradient': LinearGradient(
+        colors: [Color(0xFF10B981), Color(0xFF059669)],
+      ),
+      'isPrivate': false,
+      'isJoined': false,
+      'lastActivity': '2 min ago',
+      'lastMessage': 'Anyone up for a coding session?',
+      'unreadCount': 2,
+    },
+    {
+      'id': '2',
+      'name': 'Data Structures & Algorithms',
+      'description': 'Master DSA for technical interviews',
+      'memberCount': 25,
+      'onlineCount': 7,
+      'category': 'Programming',
+      'icon': '📊',
+      'gradient': LinearGradient(
+        colors: [Color(0xFF6366F1), Color(0xFF4F46E5)],
+      ),
+      'isPrivate': false,
+      'isJoined': true,
+      'lastActivity': 'Now',
+      'lastMessage': 'Started a Pomodoro session together!',
+      'unreadCount': 0,
+    },
+    {
+      'id': '3',
+      'name': 'Machine Learning Basics',
+      'description': 'Introduction to ML concepts and algorithms',
+      'memberCount': 18,
+      'onlineCount': 2,
+      'category': 'AI/ML',
+      'icon': '🤖',
+      'gradient': LinearGradient(
+        colors: [Color(0xFF8B5CF6), Color(0xFF7C3AED)],
+      ),
+      'isPrivate': false,
+      'isJoined': false,
+      'lastActivity': '1 hour ago',
+      'lastMessage': 'Great explanation on neural networks!',
+      'unreadCount': 5,
+    },
+    {
+      'id': '4',
+      'name': 'Web Development 2025',
+      'description': 'Modern web technologies and frameworks',
+      'memberCount': 30,
+      'onlineCount': 8,
+      'category': 'Web Tech',
+      'icon': '🌐',
+      'gradient': LinearGradient(
+        colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+      ),
+      'isPrivate': false,
+      'isJoined': true,
+      'lastActivity': '30 min ago',
+      'lastMessage': 'Check out this new React feature',
+      'unreadCount': 1,
+    },
+    {
+      'id': '5',
+      'name': 'Mobile App Design',
+      'description': 'UI/UX design principles for mobile apps',
+      'memberCount': 15,
+      'onlineCount': 1,
+      'category': 'UI/UX',
+      'icon': '🎨',
+      'gradient': LinearGradient(
+        colors: [Color(0xFFEC4899), Color(0xFFBE185D)],
+      ),
+      'isPrivate': true,
+      'isJoined': false,
+      'lastActivity': '3 hours ago',
+      'lastMessage': 'Design review scheduled for tomorrow',
+      'unreadCount': 0,
+    },
+    {
+      'id': '6',
+      'name': 'Cloud Computing AWS',
+      'description': 'Amazon Web Services fundamentals',
+      'memberCount': 20,
+      'onlineCount': 4,
+      'category': 'Cloud',
+      'icon': '☁️',
+      'gradient': LinearGradient(
+        colors: [Color(0xFF06B6D4), Color(0xFF0891B2)],
+      ),
+      'isPrivate': false,
+      'isJoined': false,
+      'lastActivity': '45 min ago',
+      'lastMessage': 'AWS certification study group forming',
+      'unreadCount': 3,
+    },
+  ];
+
+  List<Map<String, dynamic>> get _filteredGroups {
+    switch (_selectedFilter) {
+      case 'Joined':
+        return _demoGroups.where((group) => group['isJoined'] == true).toList();
+      case 'Public':
+        return _demoGroups.where((group) => group['isPrivate'] == false).toList();
+      case 'Private':
+        return _demoGroups.where((group) => group['isPrivate'] == true).toList();
+      default:
+        return _demoGroups;
+    }
+  }
+
+  void _handleGroupTap(Map<String, dynamic> group) {
+    // Convert Map to GroupModel
+    final groupModel = GroupModel(
+      id: group['id'] ?? '',
+      name: group['name'] ?? 'Study Group',
+      icon: group['icon'] ?? '📚',
+      category: group['category'] ?? 'General',
+      description: group['description'] ?? '',
+      isPrivate: group['isPrivate'] ?? false,
+      memberIds: List<String>.from(group['memberIds'] ?? []),
+      creatorId: group['creatorId'] ?? '',
+      createdAt: group['createdAt'] ?? DateTime.now(),
+      lastActivity: group['lastActivity'] ?? DateTime.now(),
+    );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => GroupChatScreen(
+          group: groupModel,
+        ),
+      ),
+    );
+  }
+
+  void _handleJoinGroup(Map<String, dynamic> group) {
+    setState(() {
+      if (group['isJoined']) {
+        group['isJoined'] = false;
+        CustomToast.show(
+          context,
+          'Left ${group['name']}',
+          ToastType.info,
+        );
+      } else if (group['isPrivate']) {
+        CustomToast.show(
+          context,
+          'Join request sent to admin',
+          ToastType.success,
+        );
+      } else {
+        group['isJoined'] = true;
+        CustomToast.show(
+          context,
+          'Joined ${group['name']}! 🎉',
+          ToastType.success,
+        );
+      }
+    });
+  }
+
+  void _handleCreateGroup() {
+    CustomToast.show(
+      context,
+      '🚧 Create group coming soon! Currently in demo mode',
+      ToastType.info,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
+
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: AppColors.primaryGradient,
+        ),
+        child: SafeArea(
+          bottom: false, // We'll handle bottom padding manually
+          child: Column(
+            children: [
+              // App Bar
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Study Groups',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.search, color: Colors.white),
+                      onPressed: () {
+                        CustomToast.show(
+                          context,
+                          '🚧 Search groups coming soon!',
+                          ToastType.info,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              // Main Content
+              Expanded(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF8F9FE),
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(32),
+                      topRight: Radius.circular(32),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 16),
+
+                      // Filter Chips
+                      _buildFilterChips(),
+
+                      const SizedBox(height: 16),
+
+                      // Groups List
+                      Expanded(
+                        child: ListView.builder(
+                          padding: EdgeInsets.only(
+                            left: 16,
+                            right: 16,
+                            bottom: bottomPadding + 16, // Add bottom padding for FAB
+                          ),
+                          itemCount: _filteredGroups.length,
+                          itemBuilder: (context, index) {
+                            final group = _filteredGroups[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _GroupCard(
+                                group: group,
+                                onTap: () => _handleGroupTap(group),
+                                onJoin: () => _handleJoinGroup(group),
+                              ).animate().fadeIn(delay: (index * 100).ms).slideX(),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: bottomPadding + 16), // Add bottom padding for system UI
+        child: FloatingActionButton(
+          onPressed: _handleCreateGroup,
+          backgroundColor: const Color(0xFF6366F1),
+          child: const Icon(Icons.add, color: Colors.white),
+        )
+            .animate()
+            .scale(delay: 300.ms, duration: 500.ms, curve: Curves.elasticOut),
+      ),
+    );
+  }
+
+  Widget _buildFilterChips() {
+    final filters = ['All', 'Joined', 'Public', 'Private'];
+
+    return SizedBox(
+      height: 40,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: filters.length,
+        itemBuilder: (context, index) {
+          final filter = filters[index];
+          final isSelected = _selectedFilter == filter;
+
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  _selectedFilter = filter;
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                decoration: BoxDecoration(
+                  gradient: isSelected ? AppColors.primaryGradient : null,
+                  border: Border.all(
+                    color: isSelected ? Colors.transparent : AppColors.gray300,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  filter,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _GroupCard extends StatelessWidget {
+  final Map<String, dynamic> group;
+  final VoidCallback onTap;
+  final VoidCallback onJoin;
+
+  const _GroupCard({
+    required this.group,
+    required this.onTap,
+    required this.onJoin,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isPrivate = group['isPrivate'];
+    final bool isJoined = group['isJoined'];
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: StudyHubCard(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                // Group Icon
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    gradient: group['gradient'] as LinearGradient,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Text(
+                      group['icon'],
+                      style: const TextStyle(fontSize: 28),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(width: 12),
+
+                // Group Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              group['name'],
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+
+                          // Category Badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Color(0xFF6366F1).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              group['category'],
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF6366F1),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        group['description'],
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            // Bottom Row
+            Row(
+              children: [
+                // Online members indicator
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Color(0xFF10B981).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: Color(0xFF10B981),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${group['onlineCount']} online',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: Color(0xFF10B981),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+
+                // Last activity
+                Expanded(
+                  child: Text(
+                    group['lastActivity'],
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+
+                // Unread count badge
+                if (group['unreadCount'] > 0)
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Color(0xFFEF4444),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '${group['unreadCount']}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+
+                const Spacer(),
+
+                // Privacy Badge
+                if (isPrivate)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentPurple.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.lock,
+                          size: 12,
+                          color: AppColors.accentPurple,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Private',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accentPurple,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                const SizedBox(width: 8),
+
+                // Action Button
+                ElevatedButton(
+                  onPressed: onJoin,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isJoined
+                        ? AppColors.gray400
+                        : Color(0xFF6366F1),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    minimumSize: Size.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Text(
+                    isJoined
+                        ? 'Leave'
+                        : (isPrivate ? 'Request' : 'Join'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            // Last message preview
+            if (group['lastMessage'] != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  group['lastMessage'],
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontStyle: FontStyle.italic,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

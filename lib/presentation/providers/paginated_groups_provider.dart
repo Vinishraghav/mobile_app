@@ -43,8 +43,11 @@ class PaginatedGroupsNotifier extends StateNotifier<AsyncValue<List<GroupModel>>
           category: doc['category'] ?? '',
           description: doc['description'] ?? '',
           icon: doc['icon'] ?? '📚',
-          memberCount: doc['memberCount'] ?? 0,
           isPrivate: doc['isPrivate'] ?? false,
+          memberIds: (doc['members'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+          creatorId: doc['creatorId'] ?? '',
+          createdAt: (doc['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+          lastActivity: (doc['lastActivity'] as Timestamp?)?.toDate() ?? DateTime.now(),
         ));
       }
 

@@ -1,0 +1,701 @@
+import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../widgets/common/index.dart';
+
+/// ProfileScreen - Simplified profile with stats and achievements
+///
+/// Features:
+/// - User info with avatar and badge
+/// - Study statistics (hours, streak, questions, flashcards, battles, rank)
+/// - Achievement badges (10 total)
+/// - Weekly goals with progress bars
+/// - Minimal settings (dark mode, notifications, offline, cache, logout)
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  String _userName = 'Vinishraghav';
+  String _userBadge = '🎯 Study Champion';
+
+  // Study statistics
+  final Map<String, dynamic> _stats = {
+    'totalHours': 156,
+    'currentStreak': 12,
+    'questionsSolved': 1247,
+    'flashcardsMastered': 89,
+    'quizBattlesWon': 34,
+    'leaderboardRank': 3,
+  };
+
+  // Achievements (10 badges)
+  final List<Map<String, dynamic>> _achievements = [
+    {'icon': '🏆', 'title': 'First Steps', 'subtitle': 'Complete first session', 'unlocked': true},
+    {'icon': '🔥', 'title': 'Streak Master', 'subtitle': '7-day streak', 'unlocked': true},
+    {'icon': '🎯', 'title': 'Quiz Champion', 'subtitle': 'Win 10 battles', 'unlocked': true},
+    {'icon': '🤝', 'title': 'Helping Hero', 'subtitle': 'Help 20 students', 'unlocked': false},
+    {'icon': '📚', 'title': 'Knowledge Seeker', 'subtitle': '100 hours studied', 'unlocked': true},
+    {'icon': '⚡', 'title': 'Speed Demon', 'subtitle': '5 perfect quizzes', 'unlocked': false},
+    {'icon': '🌟', 'title': 'Study Master', 'subtitle': '1000 questions solved', 'unlocked': true},
+    {'icon': '🏅', 'title': 'Consistency King', 'subtitle': '30-day streak', 'unlocked': false},
+    {'icon': '🚀', 'title': 'Rising Star', 'subtitle': 'Top 10 leaderboard', 'unlocked': true},
+    {'icon': '👑', 'title': 'Elite Scholar', 'subtitle': 'All achievements', 'unlocked': false},
+  ];
+
+  // Weekly goals
+  final List<Map<String, dynamic>> _weeklyGoals = [
+    {'title': 'Study 20 hours', 'current': 15, 'target': 20, 'unit': 'hours'},
+    {'title': 'Complete 100 questions', 'current': 67, 'target': 100, 'unit': 'questions'},
+    {'title': 'Win 5 battles', 'current': 3, 'target': 5, 'unit': 'battles'},
+    {'title': '7-day streak', 'current': 5, 'target': 7, 'unit': 'days'},
+  ];
+
+  // Settings
+  bool _darkMode = false;
+  bool _notifications = true;
+  bool _offlineMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  void _loadUserData() {
+    // Load demo user data
+    setState(() {
+      _userName = 'Vinishraghav';
+      _userBadge = '🎯 Study Champion';
+    });
+  }
+
+  void _showSettingsDialog() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => Container(
+        padding: EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Settings',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: 24),
+
+            // Dark mode toggle
+            _buildSettingItem(
+              icon: Icons.dark_mode,
+              title: 'Dark Mode',
+              subtitle: 'Switch to dark theme',
+              trailing: Switch(
+                value: _darkMode,
+                onChanged: (value) {
+                  setState(() => _darkMode = value);
+                },
+                activeColor: Color(0xFF6366F1),
+              ),
+            ),
+
+            // Notifications toggle
+            _buildSettingItem(
+              icon: Icons.notifications,
+              title: 'Notifications',
+              subtitle: 'Study reminders and updates',
+              trailing: Switch(
+                value: _notifications,
+                onChanged: (value) {
+                  setState(() => _notifications = value);
+                },
+                activeColor: Color(0xFF6366F1),
+              ),
+            ),
+
+            // Offline mode toggle
+            _buildSettingItem(
+              icon: Icons.offline_bolt,
+              title: 'Offline Mode',
+              subtitle: 'Work without internet',
+              trailing: Switch(
+                value: _offlineMode,
+                onChanged: (value) {
+                  setState(() => _offlineMode = value);
+                },
+                activeColor: Color(0xFF6366F1),
+              ),
+            ),
+
+            SizedBox(height: 16),
+
+            // Clear cache
+            _buildSettingItem(
+              icon: Icons.cleaning_services,
+              title: 'Clear Cache',
+              subtitle: 'Free up storage space',
+              onTap: () {
+                CustomToast.show(
+                  context,
+                  'Cache cleared successfully!',
+                  ToastType.success,
+                );
+                Navigator.of(context).pop();
+              },
+            ),
+
+            SizedBox(height: 16),
+
+            // Logout
+            _buildSettingItem(
+              icon: Icons.logout,
+              title: 'Logout',
+              subtitle: 'Sign out of your account',
+              isDestructive: true,
+              onTap: () {
+                Navigator.of(context).pop();
+                _showLogoutDialog();
+              },
+            ),
+
+            SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showLogoutDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.logout, color: Color(0xFFEF4444)),
+            SizedBox(width: 12),
+            Text('Logout'),
+          ],
+        ),
+        content: Text('Are you sure you want to logout?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              CustomToast.show(
+                context,
+                'Logged out successfully!',
+                ToastType.info,
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            child: Text('Logout'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingItem({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    Widget? trailing,
+    VoidCallback? onTap,
+    bool isDestructive = false,
+  }) {
+    return ListTile(
+      leading: Container(
+        padding: EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: isDestructive
+              ? Color(0xFFEF4444).withOpacity(0.1)
+              : Color(0xFF6366F1).withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          icon,
+          color: isDestructive ? Color(0xFFEF4444) : Color(0xFF6366F1),
+          size: 20,
+        ),
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontWeight: FontWeight.w500,
+          color: isDestructive ? Color(0xFFEF4444) : AppColors.textPrimary,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(
+          fontSize: 12,
+          color: AppColors.textSecondary,
+        ),
+      ),
+      trailing: trailing ?? Icon(
+        Icons.arrow_forward_ios,
+        size: 16,
+        color: AppColors.textSecondary,
+      ),
+      onTap: onTap,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.of(context).viewPadding.bottom + 16;
+
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF6366F1),
+              Color(0xFFF8F9FE),
+            ],
+            stops: [0.4, 1.0],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false, // We'll handle bottom padding manually
+          child: SingleChildScrollView(
+            padding: EdgeInsets.only(bottom: bottomPadding),
+            child: Column(
+              children: [
+                // Header with user info
+                Container(
+                  padding: EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      // Avatar and edit button
+                      Stack(
+                        children: [
+                          Container(
+                            width: 100,
+                            height: 100,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 4,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.1),
+                                  blurRadius: 20,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: CircleAvatar(
+                              radius: 46,
+                              backgroundColor: Color(0xFF6366F1),
+                              child: Text(
+                                _userName.isNotEmpty ? _userName[0].toUpperCase() : 'V',
+                                style: TextStyle(
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: GestureDetector(
+                              onTap: () {
+                                CustomToast.show(
+                                  context,
+                                  'Edit profile coming soon!',
+                                  ToastType.info,
+                                );
+                              },
+                              child: Container(
+                                padding: EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.1),
+                                      blurRadius: 8,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.edit,
+                                  size: 16,
+                                  color: Color(0xFF6366F1),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: 16),
+
+                      // Name and badge
+                      Text(
+                        _userName,
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+
+                      SizedBox(height: 8),
+
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          _userBadge,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Stats cards
+                Container(
+                  margin: EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 12,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Study Statistics',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+
+                      SizedBox(height: 16),
+
+                      // Stats grid
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: 16,
+                        childAspectRatio: 1.5,
+                        children: [
+                          _buildStatCard(
+                            'Total Hours',
+                            '${_stats['totalHours']}',
+                            Icons.access_time,
+                            Color(0xFF6366F1),
+                          ),
+                          _buildStatCard(
+                            'Current Streak',
+                            '${_stats['currentStreak']} days',
+                            Icons.local_fire_department,
+                            Color(0xFFEF4444),
+                          ),
+                          _buildStatCard(
+                            'Questions',
+                            '${_stats['questionsSolved']}',
+                            Icons.quiz,
+                            Color(0xFF10B981),
+                          ),
+                          _buildStatCard(
+                            'Flashcards',
+                            '${_stats['flashcardsMastered']}',
+                            Icons.school,
+                            Color(0xFF8B5CF6),
+                          ),
+                          _buildStatCard(
+                            'Battles Won',
+                            '${_stats['quizBattlesWon']}',
+                            Icons.emoji_events,
+                            Color(0xFFF59E0B),
+                          ),
+                          _buildStatCard(
+                            'Leaderboard',
+                            '#${_stats['leaderboardRank']}',
+                            Icons.leaderboard,
+                            Color(0xFFEC4899),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                SizedBox(height: 24),
+
+                // Weekly goals
+                Container(
+                  margin: EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 12,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Weekly Goals',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+
+                      SizedBox(height: 16),
+
+                      ..._weeklyGoals.map((goal) => _buildGoalItem(goal)),
+                    ],
+                  ),
+                ),
+
+                SizedBox(height: 24),
+
+                // Achievements
+                Container(
+                  margin: EdgeInsets.symmetric(horizontal: 20),
+                  padding: EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 12,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Achievements',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+
+                      SizedBox(height: 16),
+
+                      // Achievement grid
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        childAspectRatio: 1,
+                        children: _achievements.map((achievement) => _buildAchievementItem(achievement)).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+
+                SizedBox(height: 24),
+
+                // Settings button
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _showSettingsDialog,
+                      icon: Icon(Icons.settings, color: Colors.white),
+                      label: Text('Settings'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Color(0xFF6366F1),
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+    return Container(
+      padding: EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: color.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: color, size: 20),
+          SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 10,
+              color: AppColors.textSecondary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGoalItem(Map<String, dynamic> goal) {
+    final progress = goal['current'] / goal['target'];
+
+    return Container(
+      padding: EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Color(0xFF6366F1).withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Color(0xFF6366F1).withOpacity(0.1),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            goal['title'],
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          SizedBox(height: 8),
+          LinearProgressIndicator(
+            value: progress.clamp(0.0, 1.0),
+            backgroundColor: Color(0xFF6366F1).withOpacity(0.1),
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF6366F1)),
+          ),
+          SizedBox(height: 4),
+          Text(
+            '${goal['current']}/${goal['target']} ${goal['unit']}',
+            style: TextStyle(
+              fontSize: 12,
+              color: Color(0xFF6366F1),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAchievementItem(Map<String, dynamic> achievement) {
+    return Container(
+      padding: EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: achievement['unlocked'] ? Color(0xFFEC4899).withOpacity(0.1) : Color(0xFFF8F9FE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: achievement['unlocked']
+              ? Color(0xFFEC4899).withOpacity(0.3)
+              : AppColors.gray300,
+          width: achievement['unlocked'] ? 2 : 1,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            achievement['icon'],
+            style: TextStyle(fontSize: 24),
+          ),
+          SizedBox(height: 8),
+          Text(
+            achievement['title'],
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: achievement['unlocked']
+                  ? AppColors.textPrimary
+                  : AppColors.textSecondary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/providers/connectivity_provider.dart';
+import '../../../core/providers/connectivity_provider.dart';
 
 class ConnectionBanner extends ConsumerWidget {
   final Widget child;

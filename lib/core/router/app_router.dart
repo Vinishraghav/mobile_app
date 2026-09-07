@@ -1,191 +1,113 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../presentation/screens/auth/splash_screen.dart';
-import '../../presentation/screens/auth/login_screen.dart';
-import '../../presentation/screens/auth/signup_screen.dart';
-import '../../presentation/screens/auth/role_selection_screen.dart';
 import '../../presentation/screens/main_screen.dart';
-import '../../presentation/screens/widgets_demo_screen.dart';
-import '../../presentation/screens/profile/learning_roadmap_screen.dart';
-import '../../presentation/screens/profile/resume_review_screen.dart';
-import '../../presentation/screens/profile/settings_screen.dart';
-import '../../presentation/screens/doubts/ai_chat_detail_screen.dart';
-import '../../presentation/screens/doubts/doubts_screen.dart';
-import '../../presentation/screens/groups/groups_screen.dart';
-import '../../presentation/screens/challenges/challenges_screen.dart';
-import '../../presentation/screens/interview_prep_screen.dart';
-
-/// App Routes - Centralized route definitions
-class AppRoutes {
-  static const String splash = '/';
-  static const String login = '/login';
-  static const String signup = '/signup';
-  static const String roleSelection = '/role-selection';
-  static const String home = '/home';
-  static const String widgetsDemo = '/widgets-demo';
-
-  // Profile-related routes
-  static const String learningRoadmap = '/learning-roadmap';
-  static const String resumeReview = '/resume-review';
-  static const String settings = '/settings';
-
-  // Doubts/AI routes
-  static const String aiChat = '/ai-chat';
-  static const String doubts = '/doubts';
-
-  // Groups routes
-  static const String groups = '/groups';
-  static const String findMentor = '/find-mentor';
-
-  // Challenges routes
-  static const String challenges = '/challenges';
-
-  // Interview prep routes
-  static const String interviewPrep = '/interview-prep';
-}
+import '../../presentation/screens/groups/group_chat_screen.dart';
+import '../../presentation/screens/practice/practice_screen.dart';
+import '../../presentation/screens/practice/active_battle_screen.dart';
+import '../../presentation/screens/practice/battle_result_screen.dart';
+import '../../presentation/screens/practice/battle_lobby_screen.dart';
+import '../../presentation/screens/practice/leaderboard_screen.dart';
+import '../../presentation/screens/notifications/notifications_screen.dart';
+import '../../presentation/screens/focus/focus_mode_screen.dart';
+import '../../presentation/screens/profile/profile_screen.dart';
+import '../../presentation/screens/activities/activities_screen.dart';
+import '../../data/models/group_model.dart';
 
 /// GoRouter configuration for app navigation
-final GoRouter router = GoRouter(
-  initialLocation: AppRoutes.splash,
+final router = GoRouter(
+  initialLocation: '/home',
   routes: [
+    // Main App Routes
     GoRoute(
-      path: AppRoutes.splash,
-      name: 'splash',
-      pageBuilder: (context, state) => CustomTransitionPage(
-        key: state.pageKey,
-        child: const SplashScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(
-            opacity: animation,
-            child: child,
-          );
-        },
-      ),
-    ),
-    GoRoute(
-      path: AppRoutes.login,
-      name: 'login',
-      pageBuilder: (context, state) => CustomTransitionPage(
-        key: state.pageKey,
-        child: const LoginScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeInOut;
-          var tween = Tween(begin: begin, end: end).chain(
-            CurveTween(curve: curve),
-          );
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: child,
-          );
-        },
-      ),
-    ),
-    GoRoute(
-      path: AppRoutes.signup,
-      name: 'signup',
-      pageBuilder: (context, state) => CustomTransitionPage(
-        key: state.pageKey,
-        child: const SignupScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeInOut;
-          var tween = Tween(begin: begin, end: end).chain(
-            CurveTween(curve: curve),
-          );
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: child,
-          );
-        },
-      ),
-    ),
-    GoRoute(
-      path: AppRoutes.roleSelection,
-      name: 'roleSelection',
-      pageBuilder: (context, state) => CustomTransitionPage(
-        key: state.pageKey,
-        child: const RoleSelectionScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeInOut;
-          var tween = Tween(begin: begin, end: end).chain(
-            CurveTween(curve: curve),
-          );
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: child,
-          );
-        },
-      ),
-    ),
-    GoRoute(
-      path: AppRoutes.home,
+      path: '/home',
       name: 'home',
-      builder: (context, state) => const MainScreen(),
+      builder: (context, state) => MainScreen(),
     ),
     GoRoute(
-      path: AppRoutes.widgetsDemo,
-      name: 'widgetsDemo',
-      builder: (context, state) => const WidgetsDemoScreen(),
-    ),
-
-    // Profile-related routes
-    GoRoute(
-      path: AppRoutes.learningRoadmap,
-      name: 'learningRoadmap',
-      builder: (context, state) => const LearningRoadmapScreen(),
+      path: '/practice-hub',
+      name: 'practiceHub',
+      builder: (context, state) => const PracticeScreen(),
     ),
     GoRoute(
-      path: AppRoutes.resumeReview,
-      name: 'resumeReview',
-      builder: (context, state) => const ResumeReviewScreen(),
+      path: '/group-chat/:groupId',
+      name: 'groupChat',
+      builder: (context, state) {
+        // Expect GroupModel to be passed via state.extra
+        final group = state.extra as GroupModel;
+        return GroupChatScreen(
+          group: group,
+        );
+      },
     ),
     GoRoute(
-      path: AppRoutes.settings,
-      name: 'settings',
-      builder: (context, state) => const SettingsScreen(),
-    ),
-
-    // Doubts/AI routes
-    GoRoute(
-      path: AppRoutes.aiChat,
-      name: 'aiChat',
-      builder: (context, state) => const AIChatDetailScreen(aiType: 'chatgpt'),
+      path: '/practice',
+      name: 'practice',
+      builder: (context, state) => MainScreen(),
     ),
     GoRoute(
-      path: AppRoutes.doubts,
-      name: 'doubts',
-      builder: (context, state) => const DoubtsScreen(),
+      path: '/battle/active',
+      name: 'battleActive',
+      builder: (context, state) {
+        final args = state.extra as Map<String, dynamic>;
+        return ActiveBattleScreen(
+          opponent: args['opponent'],
+          subject: args['subject'],
+        );
+      },
     ),
-
-    // Groups routes
     GoRoute(
-      path: AppRoutes.groups,
+      path: '/battle/result',
+      name: 'battleResult',
+      builder: (context, state) {
+        final args = state.extra as Map<String, dynamic>;
+        return BattleResultScreen(battleData: args);
+      },
+    ),
+    GoRoute(
+      path: '/battle/leaderboard',
+      name: 'battleLeaderboard',
+      builder: (context, state) => const LeaderboardScreen(),
+    ),
+    GoRoute(
+      path: '/battle-lobby',
+      name: 'battleLobby',
+      builder: (context, state) => const BattleLobbyScreen(),
+    ),
+    GoRoute(
+      path: '/focus-mode',
+      name: 'focusMode',
+      builder: (context, state) => const FocusModeScreen(),
+    ),
+    GoRoute(
+      path: '/profile',
+      name: 'profile',
+      builder: (context, state) {
+        debugPrint(" Entering ProfileScreen via GoRouter");
+        return const ProfileScreen();
+      },
+    ),
+    GoRoute(
+      path: '/notifications',
+      name: 'notifications',
+      builder: (context, state) {
+        debugPrint(" Entering NotificationsScreen via GoRouter");
+        return const NotificationsScreen();
+      },
+    ),
+    GoRoute(
+      path: '/groups',
       name: 'groups',
-      builder: (context, state) => const GroupsScreen(),
+      builder: (context, state) => MainScreen(),
     ),
     GoRoute(
-      path: AppRoutes.findMentor,
-      name: 'findMentor',
-      builder: (context, state) => const FindMentorScreen(),
-    ),
-
-    // Challenges routes
-    GoRoute(
-      path: AppRoutes.challenges,
-      name: 'challenges',
-      builder: (context, state) => const ChallengesScreen(),
-    ),
-
-    // Interview prep routes
-    GoRoute(
-      path: AppRoutes.interviewPrep,
-      name: 'interviewPrep',
-      builder: (context, state) => const InterviewPrepScreen(),
+      path: '/activities',
+      name: 'activities',
+      builder: (context, state) => ActivitiesScreen(),
     ),
   ],
 );
+
+// Extension to get the current route name from context
+extension GoRouterExtension on BuildContext {
+  String? get currentRouteName => GoRouterState.of(this).matchedLocation;
+}

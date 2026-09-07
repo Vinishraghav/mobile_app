@@ -1,29 +1,26 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 
-/// BottomNavBar - 5-tab bottom navigation
-/// 
+/// BottomNavBar - 4-tab bottom navigation (WhatsApp-style)
+///
 /// Features:
-/// - 5 tabs: Home, Groups, Doubts, Challenges, Profile
+/// - 4 tabs: Chats, Discover, Learn, Profile
 /// - Active tab with gradient circle background
-/// - Badge support for unread notifications
 /// - Tap animations
 class BottomNavBar extends StatelessWidget {
   final int currentIndex;
   final Function(int) onTabTapped;
-  final int unreadDoubtsCount;
 
   const BottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTabTapped,
-    this.unreadDoubtsCount = 0,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 70,
+      height: 56, // Standard bottom nav height
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
@@ -39,38 +36,30 @@ class BottomNavBar extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _NavBarItem(
-              icon: Icons.home,
-              label: 'Home',
+              icon: Icons.chat_bubble,
+              label: 'Chats',
               index: 0,
               currentIndex: currentIndex,
               onTap: onTabTapped,
             ),
             _NavBarItem(
-              icon: Icons.people,
-              label: 'Groups',
+              icon: Icons.search,
+              label: 'Discover',
               index: 1,
               currentIndex: currentIndex,
               onTap: onTabTapped,
             ),
             _NavBarItem(
-              icon: Icons.message,
-              label: 'Doubts',
+              icon: Icons.school,
+              label: 'Learn',
               index: 2,
-              currentIndex: currentIndex,
-              onTap: onTabTapped,
-              badgeCount: unreadDoubtsCount,
-            ),
-            _NavBarItem(
-              icon: Icons.emoji_events,
-              label: 'Challenges',
-              index: 3,
               currentIndex: currentIndex,
               onTap: onTabTapped,
             ),
             _NavBarItem(
               icon: Icons.person,
               label: 'Profile',
-              index: 4,
+              index: 3,
               currentIndex: currentIndex,
               onTap: onTabTapped,
             ),
@@ -87,7 +76,6 @@ class _NavBarItem extends StatefulWidget {
   final int index;
   final int currentIndex;
   final Function(int) onTap;
-  final int badgeCount;
 
   const _NavBarItem({
     required this.icon,
@@ -95,7 +83,6 @@ class _NavBarItem extends StatefulWidget {
     required this.index,
     required this.currentIndex,
     required this.onTap,
-    this.badgeCount = 0,
   });
 
   @override
@@ -116,68 +103,36 @@ class _NavBarItemState extends State<_NavBarItem> {
         widget.onTap(widget.index);
       },
       onTapCancel: () => setState(() => _isPressed = false),
-      child: AnimatedScale(
-        scale: _isPressed ? 0.9 : 1.0,
-        duration: const Duration(milliseconds: 100),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+      child: SizedBox(
+        height: 44, // Match constraint exactly
+        child: AnimatedScale(
+          scale: _isPressed ? 0.9 : 1.0,
+          duration: const Duration(milliseconds: 100),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Icon with optional badge
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Icon container
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: isActive ? 40 : 32,
-                    height: isActive ? 40 : 32,
-                    decoration: isActive
-                        ? const BoxDecoration(
-                            gradient: AppColors.primaryGradient,
-                            shape: BoxShape.circle,
-                          )
-                        : null,
-                    child: Icon(
-                      widget.icon,
-                      size: isActive ? 24 : 20,
-                      color: isActive ? Colors.white : AppColors.gray500,
-                    ),
-                  ),
-                  
-                  // Badge
-                  if (widget.badgeCount > 0)
-                    Positioned(
-                      top: -4,
-                      right: -4,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        constraints: const BoxConstraints(
-                          minWidth: 18,
-                          minHeight: 18,
-                        ),
-                        decoration: const BoxDecoration(
-                          color: AppColors.error,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Text(
-                            widget.badgeCount > 99 ? '99+' : '${widget.badgeCount}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+              // Icon with reduced size and spacing
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: isActive ? 32 : 24,
+                height: isActive ? 32 : 24,
+                decoration: isActive
+                    ? const BoxDecoration(
+                        gradient: AppColors.primaryGradient,
+                        shape: BoxShape.circle,
+                      )
+                    : null,
+                child: Icon(
+                  widget.icon,
+                  size: isActive ? 18 : 16,
+                  color: isActive ? Colors.white : AppColors.gray500,
+                ),
               ),
-              
-              const SizedBox(height: 4),
-              
+
+              // Minimal gap between icon and text
+              if (isActive) const SizedBox(height: 2),
+
               // Label (only for active tab)
               AnimatedOpacity(
                 opacity: isActive ? 1.0 : 0.0,
@@ -185,10 +140,14 @@ class _NavBarItemState extends State<_NavBarItem> {
                 child: Text(
                   widget.label,
                   style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.primaryBlue,
+                    height: 1.0,
+                    letterSpacing: 0,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
                 ),
               ),
             ],

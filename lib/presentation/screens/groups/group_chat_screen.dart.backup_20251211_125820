@@ -1,0 +1,529 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../widgets/chat/whatsapp_chat_widgets.dart';
+
+/// GroupChatScreen - WhatsApp-style group chat interface
+///
+/// Features:
+/// - WhatsApp-exact message bubble design
+/// - Demo messages tailored to group subject
+/// - Real-time typing simulation
+/// - Message input with emoji and attachment support
+/// - Proper back navigation
+/// - Voice recording demo
+class GroupChatScreen extends StatefulWidget {
+  final String groupName;
+  final String groupId;
+
+  const GroupChatScreen({
+    super.key,
+    required this.groupName,
+    required this.groupId,
+  });
+
+  @override
+  State<GroupChatScreen> createState() => _GroupChatScreenState();
+}
+
+class _GroupChatScreenState extends State<GroupChatScreen> {
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final List<Message> _messages = [];
+  bool _isTyping = false;
+  String _typingUser = '';
+  bool _showEmojiPicker = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDemoMessages();
+    _startTypingSimulation();
+    _scrollToBottom();
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _loadDemoMessages() {
+    // Load demo messages based on group subject
+    List<Message> demoMessages = [];
+
+    switch (widget.groupId) {
+      case '1': // Mathematics Group
+        demoMessages = [
+          Message(
+            id: '1',
+            text: 'Welcome to Mathematics Group! 📐',
+            sender: 'Admin',
+            isMe: false,
+            time: '10:30 AM',
+          ),
+          Message(
+            id: '2',
+            text: 'Let\'s solve this integral together: ∫x² dx',
+            sender: 'Sarah',
+            isMe: false,
+            time: '10:32 AM',
+          ),
+          Message(
+            id: '3',
+            text: 'That would be x³/3 + C',
+            sender: 'You',
+            isMe: true,
+            time: '10:33 AM',
+          ),
+          Message(
+            id: '4',
+            text: 'Perfect! Thanks for the quick response 👍',
+            sender: 'Sarah',
+            isMe: false,
+            time: '10:34 AM',
+          ),
+          Message(
+            id: '5',
+            text: 'Anyone want to tackle this calculus problem?',
+            sender: 'Lisa',
+            isMe: false,
+            time: '10:35 AM',
+          ),
+        ];
+        break;
+
+      case '2': // Physics Group
+        demoMessages = [
+          Message(
+            id: '1',
+            text: 'Hey everyone! Ready for our Physics study session? ⚛️',
+            sender: 'Ravi',
+            isMe: false,
+            time: '10:30 AM',
+          ),
+          Message(
+            id: '2',
+            text: 'Absolutely! I\'ve been reviewing quantum mechanics',
+            sender: 'Priya',
+            isMe: false,
+            time: '10:32 AM',
+          ),
+          Message(
+            id: '3',
+            text: 'The uncertainty principle is tricky 😅',
+            sender: 'Emma',
+            isMe: false,
+            time: '10:33 AM',
+          ),
+          Message(
+            id: '4',
+            text: 'Δx × Δp ≥ ħ/2 - just remember that!',
+            sender: 'You',
+            isMe: true,
+            time: '10:34 AM',
+          ),
+          Message(
+            id: '5',
+            text: 'Thanks! That helps a lot 🎯',
+            sender: 'Emma',
+            isMe: false,
+            time: '10:35 AM',
+          ),
+        ];
+        break;
+
+      case '3': // Chemistry Group
+        demoMessages = [
+          Message(
+            id: '1',
+            text: 'Welcome to Chemistry Masters! 🧪',
+            sender: 'Admin',
+            isMe: false,
+            time: '10:30 AM',
+          ),
+          Message(
+            id: '2',
+            text: 'Check this PDF I uploaded - periodic trends',
+            sender: 'Priya',
+            isMe: false,
+            time: '10:32 AM',
+          ),
+          Message(
+            id: '3',
+            text: 'Thanks! The electronegativity chart is perfect',
+            sender: 'John',
+            isMe: false,
+            time: '10:33 AM',
+          ),
+          Message(
+            id: '4',
+            text: 'What about ionic vs covalent bonds?',
+            sender: 'Emma',
+            isMe: false,
+            time: '10:34 AM',
+          ),
+          Message(
+            id: '5',
+            text: 'Ionic: electron transfer. Covalent: electron sharing',
+            sender: 'You',
+            isMe: true,
+            time: '10:35 AM',
+          ),
+        ];
+        break;
+
+      default: // Generic group
+        demoMessages = [
+          Message(
+            id: '1',
+            text: 'Welcome to ${widget.groupName}! 👋',
+            sender: 'Admin',
+            isMe: false,
+            time: '10:30 AM',
+          ),
+          Message(
+            id: '2',
+            text: 'Great to be here! Ready to study together 📚',
+            sender: 'Sarah',
+            isMe: false,
+            time: '10:32 AM',
+          ),
+          Message(
+            id: '3',
+            text: 'What topics should we focus on first?',
+            sender: 'Mike',
+            isMe: false,
+            time: '10:33 AM',
+          ),
+          Message(
+            id: '4',
+            text: 'Let\'s start with the fundamentals',
+            sender: 'You',
+            isMe: true,
+            time: '10:34 AM',
+          ),
+          Message(
+            id: '5',
+            text: 'Perfect! I\'ll share some practice problems',
+            sender: 'Lisa',
+            isMe: false,
+            time: '10:35 AM',
+          ),
+        ];
+        break;
+    }
+
+    setState(() {
+      _messages.addAll(demoMessages);
+    });
+
+    // Scroll to bottom after messages are loaded
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToBottom();
+    });
+  }
+
+  void _startTypingSimulation() {
+    // Simulate typing indicators randomly
+    Timer.periodic(const Duration(seconds: 8), (timer) {
+      if (mounted && _messages.length < 20) {
+        _simulateTyping();
+      }
+    });
+  }
+
+  void _simulateTyping() {
+    final members = ['Sarah', 'Mike', 'Lisa', 'Emma', 'John'];
+    final member = members[DateTime.now().millisecondsSinceEpoch % members.length];
+
+    setState(() {
+      _typingUser = member;
+    });
+
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        setState(() {
+          _typingUser = '';
+        });
+
+        // Add a random reply message
+        _addRandomReply();
+      }
+    });
+  }
+
+  void _addRandomReply() {
+    final replies = [
+      'That makes sense! Thanks for explaining.',
+      'I have a question about that...',
+      'Great point! 👍',
+      'Can you elaborate on that?',
+      'Perfect explanation!',
+    ];
+
+    final randomReply = replies[DateTime.now().millisecondsSinceEpoch % replies.length];
+
+    setState(() {
+      _messages.add(Message(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        text: randomReply,
+        sender: 'Sarah',
+        isMe: false,
+        time: _getCurrentTime(),
+      ));
+    });
+
+    _scrollToBottom();
+  }
+
+  void _sendMessage() {
+    final messageText = _messageController.text.trim();
+    if (messageText.isEmpty) return;
+
+    setState(() {
+      _messages.add(Message(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        text: messageText,
+        sender: 'You',
+        isMe: true,
+        time: _getCurrentTime(),
+      ));
+    });
+
+    _messageController.clear();
+    _scrollToBottom();
+
+    // Simulate reply after 2-4 seconds
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        _simulateTyping();
+      }
+    });
+  }
+
+  String _getCurrentTime() {
+    final now = DateTime.now();
+    return '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget _buildTypingIndicator() {
+      return Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: const Color(0xFF25D366).withOpacity(0.1),
+              child: Text(
+                _typingUser.isNotEmpty ? _typingUser[0].toUpperCase() : '?',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF25D366),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5E5EA),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                '$_typingUser is typing...',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF8E8E93),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => context.pop(),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.groupName,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            Text(
+              '3 members • 2 online',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.white.withOpacity(0.7),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: const Color(0xFF25D366), // WhatsApp green
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search, color: Colors.white),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Search in chat coming soon!')),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.attach_file, color: Colors.white),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Attach file coming soon!')),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.videocam, color: Colors.white),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Video call coming soon!')),
+              );
+            },
+          ),
+        ],
+      ),
+      body: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFE5DDD5), // WhatsApp background color
+        ),
+        child: Column(
+          children: [
+            // Messages List
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: const EdgeInsets.all(8),
+                itemCount: _isTyping ? _messages.length + 1 : _messages.length,
+                itemBuilder: (context, index) {
+                  if (_isTyping && index == 0) {
+                    return _buildTypingIndicator();
+                  }
+
+                  final messageIndex = _isTyping ? index - 1 : index;
+                  return MessageBubble(
+                    message: _messages[messageIndex],
+                  );
+                },
+              ),
+            ),
+
+            // Typing indicator overlay
+            if (_isTyping)
+              TypingIndicator(sender: _typingUser),
+
+            // Message Input
+            _buildMessageInput(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMessageInput() {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      color: const Color(0xFFE5DDD5),
+      child: Row(
+        children: [
+          // Emoji button
+          IconButton(
+            icon: const Icon(Icons.emoji_emotions_outlined, color: Color(0xFF25D366)),
+            onPressed: () {
+              setState(() {
+                _showEmojiPicker = !_showEmojiPicker;
+              });
+            },
+          ),
+
+          // Message text field
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(25),
+                border: Border.all(color: const Color(0xFFE5E5EA)),
+              ),
+              child: TextField(
+                controller: _messageController,
+                decoration: const InputDecoration(
+                  hintText: 'Type a message',
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(vertical: 8),
+                ),
+                textInputAction: TextInputAction.send,
+                onSubmitted: (message) => _sendMessage(),
+                maxLines: null,
+              ),
+            ),
+          ),
+
+          // Attachment button
+          IconButton(
+            icon: const Icon(Icons.attach_file, color: Color(0xFF25D366)),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('File attachment coming soon!')),
+              );
+            },
+          ),
+
+          // Send button
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: _messageController.text.trim().isEmpty
+                  ? const Color(0xFFE5E5EA)
+                  : const Color(0xFF25D366),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: IconButton(
+              icon: Icon(
+                Icons.send,
+                color: _messageController.text.trim().isEmpty
+                    ? const Color(0xFF8E8E93)
+                    : Colors.white,
+                size: 20,
+              ),
+              onPressed: _messageController.text.trim().isEmpty ? null : _sendMessage,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

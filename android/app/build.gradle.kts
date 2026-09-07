@@ -6,6 +6,7 @@ plugins {
     id("com.android.application")
     id("kotlin-android")
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -26,10 +27,11 @@ android {
 
     defaultConfig {
         applicationId = "com.studyhub.studyhub_mobile"
-        minSdk = flutter.minSdkVersion
+        minSdk = 21  // ← CHANGED: Was flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        multiDexEnabled = true  // ← ADDED: Needed for Firebase
     }
 
     buildTypes {
@@ -50,4 +52,15 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Firebase BoM (Bill of Materials) - manages all Firebase versions
+    implementation(platform("com.google.firebase:firebase-bom:32.7.0"))
+
+    // Firebase libraries (versions managed by BoM)
+    implementation("com.google.firebase:firebase-analytics-ktx")
+    implementation("com.google.firebase:firebase-crashlytics-ktx")
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-firestore-ktx")
 }

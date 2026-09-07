@@ -3,7 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../data/models/message_model.dart';
-import '../../common/custom_toast.dart';
+import '../common/custom_toast.dart';
 import '../../../core/services/notification_service.dart';
 
 /// ChatTab - Group chat with real-time Firebase messaging

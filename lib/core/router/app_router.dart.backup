@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../presentation/screens/main_screen.dart';
+import '../../presentation/screens/groups/group_chat_screen.dart';
+import '../../presentation/screens/practice/practice_screen.dart';
+import '../../presentation/screens/practice/active_battle_screen.dart';
+import '../../presentation/screens/practice/battle_result_screen.dart';
+import '../../presentation/screens/practice/battle_lobby_screen.dart';
+import '../../presentation/screens/practice/leaderboard_screen.dart';
+import '../../presentation/screens/notifications/notifications_screen.dart';
+import '../../presentation/screens/focus/focus_mode_screen.dart';
+import '../../presentation/screens/profile/profile_screen.dart';
+import '../../presentation/screens/activities/activities_screen.dart';
+
+/// App Routes - Centralized route definitions
+class AppRoutes {
+  static const String splash = '/';
+  static const String home = '/home';
+  static const String practice = '/practice';
+  static const String groupChat = '/group-chat/:groupId';
+  static const String battleActive = '/battle/active';
+  static const String battleResult = '/battle/result';
+  static const String battleLeaderboard = '/battle/leaderboard';
+  static const String battleLobby = '/battle-lobby';
+  static const String practiceHub = '/practice-hub';
+  static const String focusMode = '/focus-mode';
+  static const String profile = '/profile';
+  static const String notifications = '/notifications';
+}
+
+/// GoRouter configuration for app navigation
+final GoRouter router = GoRouter(
+  initialLocation: AppRoutes.home,
+  routes: [
+    GoRoute(
+      path: AppRoutes.home,
+      name: 'home',
+      builder: (context, state) => MainScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.practiceHub,
+      name: 'practiceHub',
+      builder: (context, state) => PracticeScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.groupChat,
+      name: 'groupChat',
+      builder: (context, state) {
+        final groupId = state.pathParameters['groupId']!;
+        final args = state.extra as Map<String, dynamic>?;
+        return GroupChatScreen(
+          groupId: groupId,
+          groupName: args?['groupName'] ?? 'Study Group',
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.practice,
+      name: 'practice',
+      builder: (context, state) => MainScreen(), // Temporary redirect
+    ),
+    GoRoute(
+      path: AppRoutes.battleActive,
+      name: 'battleActive',
+      builder: (context, state) {
+        final args = state.extra as Map<String, dynamic>;
+        return ActiveBattleScreen(
+          opponent: args['opponent'],
+          subject: args['subject'],
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.battleResult,
+      name: 'battleResult',
+      builder: (context, state) {
+        final args = state.extra as Map<String, dynamic>;
+        return BattleResultScreen(battleData: args);
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.battleLeaderboard,
+      name: 'battleLeaderboard',
+      builder: (context, state) => LeaderboardScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.battleLobby,
+      name: 'battleLobby',
+      builder: (context, state) => BattleLobbyScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.focusMode,
+      name: 'focusMode',
+      builder: (context, state) => FocusModeScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.profile,
+      name: 'profile',
+      builder: (context, state) {
+        print("✅ Entering ProfileScreen via GoRouter");
+        return ProfileScreen();
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.notifications,
+      name: 'notifications',
+      builder: (context, state) {
+        print("✅ Entering NotificationsScreen via GoRouter");
+        return NotificationsScreen();
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.groups,
+      name: 'groups',
+      builder: (context, state) => MainScreen(), // Navigate to groups tab
+    ),
+    GoRoute(
+      path: AppRoutes.activities,
+      name: 'activities',
+      builder: (context, state) {
+        print("✅ Entering ActivitiesScreen"); // Debug
+        return ActivitiesScreen();
+      },
+    ),
+  ],
+);

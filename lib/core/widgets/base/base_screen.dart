@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../theme/study_hub_theme.dart';
+import '../theme/app_theme.dart';
+import '../constants/app_colors.dart';
 
 abstract class BaseScreen extends StatelessWidget {
   const BaseScreen({super.key});
@@ -15,7 +16,7 @@ abstract class BaseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: StudyHubColors.backgroundLight,
+      backgroundColor: AppColors.backgroundLight,
       appBar: appBar,
       body: SafeArea(
         child: buildBody(context),
@@ -53,19 +54,19 @@ abstract class BaseStatefulScreenState<T extends BaseStatefulScreen> extends Sta
         statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: StudyHubColors.backgroundLight,
+        backgroundColor: AppColors.backgroundLight,
         appBar: widget.appBar,
         body: SafeArea(
           child: Container(
             decoration: const BoxDecoration(
-              gradient: StudyHubGradients.primaryGradient,
+              gradient: AppColors.primaryGradient,
             ),
             child: Container(
-              decoration: const BoxDecoration(
-                color: StudyHubColors.surfaceColor,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceLight,
                 borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(32),
-                  topRight: Radius.circular(32),
+                  topLeft: Radius.circular(AppTheme.radiusXLarge),
+                  topRight: Radius.circular(AppTheme.radiusXLarge),
                 ),
               ),
               child: buildBody(context),

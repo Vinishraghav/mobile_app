@@ -1,49 +1,22 @@
-import 'package:hive/hive.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-part 'group_model.g.dart';
-
-@HiveType(typeId: 1)
-class GroupModel extends HiveObject {
-  @HiveField(0)
+/// GroupModel - Represents a study group in Firestore
+///
+/// This model is used for Firestore storage and real-time synchronization
+/// No more Hive annotations - using pure Dart model for Firestore
+class GroupModel {
   final String id;
-
-  @HiveField(1)
   final String name;
-
-  @HiveField(2)
   final String icon;
-
-  @HiveField(3)
   final String category;
-
-  @HiveField(4)
   final String description;
-
-  @HiveField(5)
   final bool isPrivate;
-
-  @HiveField(6)
   final List<String> memberIds;
-
-  @HiveField(7)
   final String creatorId;
-
-  @HiveField(8)
   final DateTime createdAt;
-
-  @HiveField(9)
   final DateTime lastActivity;
 
-  @HiveField(10)
-  final List<String> invitedEmails;
-
-  @HiveField(11)
-  final String? privacyNote;
-
-  @HiveField(12)
-  bool isJoined;
-
-  GroupModel({
+  const GroupModel({
     required this.id,
     required this.name,
     required this.icon,
@@ -54,33 +27,41 @@ class GroupModel extends HiveObject {
     required this.creatorId,
     required this.createdAt,
     required this.lastActivity,
-    this.invitedEmails = const [],
-    this.privacyNote,
-    this.isJoined = false,
   });
 
-  int get memberCount => memberIds.length;
-
-  String get timeAgo {
-    final diff = DateTime.now().difference(lastActivity);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return '${diff.inDays ~/ 7}w ago';
+  /// Create GroupModel from Firestore document
+  factory GroupModel.fromFirestore(Map<String, dynamic> data, String documentId) {
+    return GroupModel(
+      id: documentId,
+      name: data['name'] ?? '',
+      icon: data['icon'] ?? '📚',
+      category: data['category'] ?? '',
+      description: data['description'] ?? '',
+      isPrivate: data['isPrivate'] ?? false,
+      memberIds: List<String>.from(data['members'] ?? []),
+      creatorId: data['createdBy'] ?? '',
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      lastActivity: (data['lastMessageTime'] as Timestamp?)?.toDate() ?? DateTime.now(),
+    );
   }
 
-  String get statusBadge {
-    if (createdAt.isAfter(DateTime.now().subtract(const Duration(days: 7)))) {
-      return 'new';
-    }
-    if (memberIds.length > 50) {
-      return 'active';
-    }
-    return '';
+  /// Convert GroupModel to Firestore map
+  Map<String, dynamic> toFirestore() {
+    return {
+      'name': name,
+      'icon': icon,
+      'category': category,
+      'description': description,
+      'isPrivate': isPrivate,
+      'members': memberIds,
+      'createdBy': creatorId,
+      'memberCount': memberIds.length,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'lastMessageTime': Timestamp.fromDate(lastActivity),
+    };
   }
 
-  // Copy with method for immutability
+  /// Create a copy with updated fields
   GroupModel copyWith({
     String? id,
     String? name,
@@ -92,9 +73,6 @@ class GroupModel extends HiveObject {
     String? creatorId,
     DateTime? createdAt,
     DateTime? lastActivity,
-    List<String>? invitedEmails,
-    String? privacyNote,
-    bool? isJoined,
   }) {
     return GroupModel(
       id: id ?? this.id,
@@ -107,9 +85,21 @@ class GroupModel extends HiveObject {
       creatorId: creatorId ?? this.creatorId,
       createdAt: createdAt ?? this.createdAt,
       lastActivity: lastActivity ?? this.lastActivity,
-      invitedEmails: invitedEmails ?? this.invitedEmails,
-      privacyNote: privacyNote ?? this.privacyNote,
-      isJoined: isJoined ?? this.isJoined,
     );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GroupModel &&
+          runtimeType == other.runtimeType &&
+          id == other.id;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() {
+    return 'GroupModel{id: $id, name: $name, memberCount: ${memberIds.length}}';
   }
 }

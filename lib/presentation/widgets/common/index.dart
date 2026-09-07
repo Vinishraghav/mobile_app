@@ -1,3 +1,5 @@
+library studyhub_common_widgets;
+
 /// Common reusable widgets for StudyHub
 ///
 /// This file exports all common widgets for easy import
@@ -9,6 +11,5 @@ export 'custom_toast.dart';
 export 'bottom_nav_bar.dart';
 export 'optimized_image.dart';
 export 'connection_banner.dart';
-export 'splash_screen.dart';
 export 'empty_state_widget.dart';
 export 'skeleton_loader.dart';

@@ -8,6 +8,7 @@ class AppColors {
 
   // Primary Colors
   static const Color primaryBlue = Color(0xFF5B6EFF);
+  static const Color primaryPurple = Color(0xFF6366F1);
   static const Color accentPurple = Color(0xFF9D8CFF);
   static const Color lightPurple = Color(0xFFC8BAFF);
   
@@ -27,6 +28,8 @@ class AppColors {
   static const Color textPrimary = Color(0xFF1F2937);
   static const Color textSecondary = Color(0xFF6B7280);
   static const Color textLight = Color(0xFF9CA3AF);
+  static const Color textTertiary = Color(0xFF9CA3AF);
+  static const Color textInverse = Color(0xFFFFFFFF);
   static const Color textWhite = Color(0xFFFFFFFF);
   
   // Gray Scale
@@ -45,9 +48,9 @@ class AppColors {
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [primaryBlue, accentPurple],
+    colors: [primaryBlue, primaryPurple],
   );
-  
+
   static const LinearGradient accentGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

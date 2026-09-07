@@ -7,7 +7,7 @@ import '../../../data/models/group_model.dart';
 import '../common/index.dart';
 
 /// CreateGroupModal - Full-screen bottom sheet for creating study groups
-/// 
+///
 /// Features:
 /// - Icon selector with 12 emojis
 /// - Form validation for all required fields
@@ -92,7 +92,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
 
     try {
       final box = await Hive.openBox<GroupModel>('groups');
-      
+
       final newGroup = GroupModel(
         id: const Uuid().v4(),
         name: _nameController.text.trim(),
@@ -247,7 +247,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          
+
           // Header
           Padding(
             padding: const EdgeInsets.all(16),
@@ -281,39 +281,39 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                   children: [
                     // Icon Selector
                     _buildIconSelector(),
-                    
+
                     const SizedBox(height: 20),
-                    
+
                     // Group Name
                     _buildGroupNameField(),
-                    
+
                     const SizedBox(height: 20),
-                    
+
                     // Category Dropdown
                     _buildCategoryField(),
-                    
+
                     const SizedBox(height: 20),
-                    
+
                     // Description
                     _buildDescriptionField(),
-                    
+
                     const SizedBox(height: 20),
-                    
+
                     // Privacy Toggle
                     _buildPrivacyToggle(),
-                    
+
                     // Invite Members (conditional)
                     if (_isPrivate) ...[
                       const SizedBox(height: 20),
                       _buildInviteMembersField(),
                     ],
-                    
+
                     // Privacy Note (conditional)
                     if (_isPrivate) ...[
                       const SizedBox(height: 20),
                       _buildPrivacyNoteField(),
                     ],
-                    
+
                     const SizedBox(height: 100),
                   ],
                 ),
@@ -427,7 +427,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
             itemBuilder: (context, index) {
               final icon = _iconOptions[index];
               final isSelected = _selectedIcon == icon['emoji'];
-              
+
               return GestureDetector(
                 onTap: () {
                   setState(() => _selectedIcon = icon['emoji']);
@@ -451,7 +451,7 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                           ]
                         : null,
                   ),
-                  transform: Matrix4.identity()..scale(isSelected ? 1.1 : 1.0),
+                  transform: Matrix4.identity()..scaleByDouble(isSelected ? 1.1 : 1.0),
                   child: Center(
                     child: Text(
                       icon['emoji']!,
@@ -670,7 +670,8 @@ class _CreateGroupModalState extends State<CreateGroupModal> {
                 onChanged: (value) {
                   setState(() => _isPrivate = value);
                 },
-                activeColor: AppColors.primaryBlue,
+                activeTrackColor: AppColors.primaryBlue.withOpacity(0.5),
+                activeThumbColor: AppColors.primaryBlue,
               ),
             ],
           ),

@@ -1,154 +1,175 @@
-import 'dart:io';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:path/path.dart' as path;
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter/material.dart';
+import 'dart:io';
 
-/// StorageService - Handles file uploads to Firebase Storage
-///
-/// Features:
-/// - File picking from device
-/// - Upload to Firebase Storage with progress tracking
-/// - Delete files from storage
-/// - Support for PDFs, docs, images, and presentations
 class StorageService {
   final FirebaseStorage _storage = FirebaseStorage.instance;
+  final ImagePicker _imagePicker = ImagePicker();
 
-  /// Pick file from device with specific file types
-  Future<PlatformFile?> pickFile() async {
+  // Pick image from gallery or camera
+  Future<File?> pickImage({bool fromCamera = false}) async {
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: [
-          'pdf', 'doc', 'docx', 'ppt', 'pptx',
-          'jpg', 'jpeg', 'png', 'gif', 'webp',
-          'txt', 'rtf'
-        ],
-        allowMultiple: false,
+      final XFile? image = await _imagePicker.pickImage(
+        source: fromCamera ? ImageSource.camera : ImageSource.gallery,
+        maxWidth: 1920,
+        maxHeight: 1080,
+        imageQuality: 85,
       );
-
-      if (result != null && result.files.isNotEmpty) {
-        return result.files.first;
+      
+      if (image != null) {
+        return File(image.path);
       }
       return null;
     } catch (e) {
-      print('File picker error: $e');
+      print('Error picking image: $e');
       return null;
     }
   }
 
-  /// Upload file to Firebase Storage with progress callback
-  Future<String?> uploadFile({
-    required String filePath,
-    required String fileName,
-    required String groupId,
-    Function(double)? onProgress,
-  }) async {
+  // Pick any file (replaced file_picker with image_picker)
+  Future<File?> pickFile() async {
+    // Since we removed file_picker, use image picker as fallback
+    return await pickImage();
+  }
+
+  // Pick video
+  Future<File?> pickVideo({bool fromCamera = false}) async {
     try {
-      final file = File(filePath);
-      final fileExtension = path.extension(fileName);
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final XFile? video = await _imagePicker.pickVideo(
+        source: fromCamera ? ImageSource.camera : ImageSource.gallery,
+        maxDuration: const Duration(minutes: 5),
+      );
+      
+      if (video != null) {
+        return File(video.path);
+      }
+      return null;
+    } catch (e) {
+      print('Error picking video: $e');
+      return null;
+    }
+  }
 
-      // Create unique filename with timestamp
-      final uniqueFileName = '${timestamp}_${fileName}';
-      final ref = _storage.ref().child('groups/$groupId/resources/$uniqueFileName');
-
-      final uploadTask = ref.putFile(file);
-
-      // Listen to upload progress
-      uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
-        final progress = snapshot.bytesTransferred / snapshot.totalBytes;
-        onProgress?.call(progress);
-      });
-
-      // Wait for upload to complete
-      await uploadTask;
-
-      // Get download URL
-      final downloadUrl = await ref.getDownloadURL();
+  // Upload file to Firebase Storage
+  Future<String?> uploadFile(File file, String path) async {
+    try {
+      final ref = _storage.ref().child(path);
+      final uploadTask = await ref.putFile(file);
+      final downloadUrl = await uploadTask.ref.getDownloadURL();
       return downloadUrl;
     } catch (e) {
-      print('Upload error: $e');
+      print('Error uploading file: $e');
       return null;
     }
   }
 
-  /// Delete file from Firebase Storage
-  Future<bool> deleteFile(String downloadUrl) async {
+  // Upload image with thumbnail
+  Future<Map<String, String>?> uploadImage(File file, String userId) async {
     try {
-      final ref = _storage.refFromURL(downloadUrl);
-      await ref.delete();
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final path = 'users/$userId/images/$timestamp.jpg';
+      
+      final url = await uploadFile(file, path);
+      
+      if (url != null) {
+        return {
+          'url': url,
+          'path': path,
+        };
+      }
+      return null;
+    } catch (e) {
+      print('Error uploading image: $e');
+      return null;
+    }
+  }
+
+  // Delete file from Firebase Storage
+  Future<bool> deleteFile(String path) async {
+    try {
+      await _storage.ref().child(path).delete();
       return true;
     } catch (e) {
-      print('Delete error: $e');
+      print('Error deleting file: $e');
       return false;
     }
   }
 
-  /// Get file metadata (size, type, etc.)
-  Future<FullMetadata?> getFileMetadata(String downloadUrl) async {
+  // Get download URL
+  Future<String?> getDownloadUrl(String path) async {
     try {
-      final ref = _storage.refFromURL(downloadUrl);
-      return await ref.getMetadata();
+      final url = await _storage.ref().child(path).getDownloadURL();
+      return url;
     } catch (e) {
-      print('Error getting metadata: $e');
+      print('Error getting download URL: $e');
       return null;
     }
   }
 
-  /// List files in a group resources folder
-  Future<List<Reference>> listGroupFiles(String groupId) async {
-    try {
-      final ref = _storage.ref().child('groups/$groupId/resources/');
-      final result = await ref.listAll();
-      return result.items;
-    } catch (e) {
-      print('Error listing files: $e');
-      return [];
-    }
-  }
-
-  /// Get file type from extension
+  // Get file type from extension
   String getFileType(String extension) {
-    extension = extension.toLowerCase();
-
-    if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(extension)) {
+    final ext = extension.toLowerCase();
+    
+    if (['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].contains(ext)) {
       return 'image';
-    } else if (['pdf'].contains(extension)) {
+    } else if (['mp4', 'mov', 'avi', 'mkv', 'flv', 'wmv'].contains(ext)) {
+      return 'video';
+    } else if (['mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a'].contains(ext)) {
+      return 'audio';
+    } else if (['pdf'].contains(ext)) {
       return 'pdf';
-    } else if (['doc', 'docx'].contains(extension)) {
+    } else if (['doc', 'docx'].contains(ext)) {
       return 'document';
-    } else if (['ppt', 'pptx'].contains(extension)) {
+    } else if (['xls', 'xlsx'].contains(ext)) {
+      return 'spreadsheet';
+    } else if (['ppt', 'pptx'].contains(ext)) {
       return 'presentation';
-    } else if (['txt', 'rtf'].contains(extension)) {
+    } else if (['zip', 'rar', '7z', 'tar', 'gz'].contains(ext)) {
+      return 'archive';
+    } else if (['txt', 'md', 'rtf'].contains(ext)) {
       return 'text';
     } else {
       return 'unknown';
     }
   }
 
-  /// Get file icon based on type
-  String getFileIcon(String fileType) {
-    switch (fileType) {
+  // Get file icon based on type
+  IconData getFileIcon(String fileType) {
+    switch (fileType.toLowerCase()) {
       case 'image':
-        return '🖼️';
+        return Icons.image;
+      case 'video':
+        return Icons.video_file;
+      case 'audio':
+        return Icons.audio_file;
       case 'pdf':
-        return '📄';
+        return Icons.picture_as_pdf;
       case 'document':
-        return '📝';
+        return Icons.description;
+      case 'spreadsheet':
+        return Icons.table_chart;
       case 'presentation':
-        return '📊';
+        return Icons.slideshow;
+      case 'archive':
+        return Icons.folder_zip;
       case 'text':
-        return '📃';
+        return Icons.text_snippet;
       default:
-        return '📁';
+        return Icons.insert_drive_file;
     }
   }
 
-  /// Format file size for display
+  // Format file size
   String formatFileSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+    if (bytes < 1024) {
+      return '$bytes B';
+    } else if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(2)} KB';
+    } else if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+    } else {
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+    }
   }
 }

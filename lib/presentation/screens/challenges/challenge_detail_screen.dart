@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../data/models/challenge_model.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../widgets/common/studyhub_button.dart';
-import '../../widgets/common/custom_toast.dart';
+import '../../widgets/common/index.dart';
 
 class ChallengeDetailScreen extends StatefulWidget {
-  final ChallengeModel challenge;
+  final Map<String, dynamic> challenge;
 
   const ChallengeDetailScreen({
     Key? key,
@@ -19,40 +17,75 @@ class ChallengeDetailScreen extends StatefulWidget {
 
 class _ChallengeDetailScreenState extends State<ChallengeDetailScreen> {
   late List<bool> _taskCompletionStatus;
+  bool _isJoined = false;
+  double _progress = 0.0;
 
   @override
   void initState() {
     super.initState();
+    _isJoined = widget.challenge['isJoined'] ?? false;
+    _progress = widget.challenge['progress'] ?? 0.0;
+
     // Initialize task completion based on progress
+    final tasks = widget.challenge['tasks'] ?? [];
     _taskCompletionStatus = List.generate(
-      widget.challenge.tasks.length,
-      (index) => index < widget.challenge.completedTasks,
+      tasks.length,
+      (index) => index < (tasks.length * _progress).round(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFFEEF1FF),
-      appBar: AppBar(
-        title: Text('Challenge Details'),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(),
-            SizedBox(height: 16),
-            _buildStatsCard(),
-            SizedBox(height: 24),
-            _buildTasksList(),
-            SizedBox(height: 24),
-            _buildLeaderboard(),
-            SizedBox(height: 80),
-          ],
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFFF59E0B),
+              Color(0xFFF8F9FE),
+            ],
+            stops: [0.4, 0.8],
+          ),
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header Section
+                _buildHeader(),
+
+                SizedBox(height: 24),
+
+                // Stats Section
+                _buildStatsSection(),
+
+                SizedBox(height: 24),
+
+                // Requirements Section
+                _buildRequirementsSection(),
+
+                SizedBox(height: 24),
+
+                // Progress Section (if joined)
+                if (_isJoined) _buildProgressSection(),
+
+                SizedBox(height: 24),
+
+                // Tips Section
+                _buildTipsSection(),
+
+                SizedBox(height: 24),
+
+                // Comments Section
+                _buildCommentsSection(),
+
+                SizedBox(height: 100),
+              ],
+            ),
+          ),
         ),
       ),
       bottomNavigationBar: _buildBottomBar(),
@@ -62,26 +95,41 @@ class _ChallengeDetailScreenState extends State<ChallengeDetailScreen> {
   Widget _buildHeader() {
     return Container(
       padding: EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primaryBlue, AppColors.accentPurple],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Back Button
+          Row(
+            children: [
+              IconButton(
+                icon: Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+              Spacer(),
+              IconButton(
+                icon: Icon(Icons.share, color: Colors.white),
+                onPressed: () => CustomToast.show(
+                  context,
+                  '🚧 Share challenge coming soon! Invite friends to join',
+                  ToastType.info,
+                ),
+              ),
+            ],
+          ),
+
+          SizedBox(height: 24),
+
+          // Difficulty Badge and Time
           Row(
             children: [
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Color(int.parse(widget.challenge.difficultyColor.replaceFirst('#', '0xFF'))),
+                  color: _getDifficultyColor(widget.challenge['difficulty'] ?? 'Medium'),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  widget.challenge.difficulty,
+                  widget.challenge['difficulty'] ?? 'Medium',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 12,
@@ -89,296 +137,572 @@ class _ChallengeDetailScreenState extends State<ChallengeDetailScreen> {
                   ),
                 ),
               ),
-              SizedBox(width: 8),
-              Text(
-                '${widget.challenge.daysLeft} days left',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.9),
-                  fontSize: 13,
+              SizedBox(width: 12),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${widget.challenge['daysLeft'] ?? 7} days left',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
-          SizedBox(height: 16),
+
+          SizedBox(height: 20),
+
+          // Title
           Text(
-            widget.challenge.title,
+            widget.challenge['title'] ?? 'Challenge Title',
             style: TextStyle(
-              fontSize: 24,
+              fontSize: 28,
               fontWeight: FontWeight.bold,
               color: Colors.white,
             ),
           ),
-          SizedBox(height: 8),
+
+          SizedBox(height: 12),
+
+          // Description
           Text(
-            widget.challenge.description,
+            widget.challenge['description'] ?? 'Challenge description',
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               color: Colors.white.withOpacity(0.9),
               height: 1.5,
             ),
           ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildStatsCard() {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        padding: EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildStatItem(Icons.people, '${widget.challenge.participantCount}', 'Participants'),
-            _buildStatItem(Icons.star, '${widget.challenge.pointsReward}', 'Points'),
-            _buildStatItem(Icons.check_circle, '${widget.challenge.completedTasks}/${widget.challenge.totalTasks}', 'Tasks'),
-          ],
-        ),
-      ),
-    );
-  }
+          SizedBox(height: 20),
 
-  Widget _buildStatItem(IconData icon, String value, String label) {
-    return Column(
-      children: [
-        Icon(icon, color: AppColors.primaryBlue, size: 28),
-        SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black87,
-          ),
-        ),
-        SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTasksList() {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Tasks',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-          SizedBox(height: 12),
-          ...widget.challenge.tasks.asMap().entries.map((entry) {
-            final index = entry.key;
-            final task = entry.value;
-            final isCompleted = _taskCompletionStatus[index];
-
-            return GestureDetector(
-              onTap: widget.challenge.isJoined && !isCompleted
-                  ? () => _toggleTaskCompletion(index)
-                  : null,
-              child: Container(
-                margin: EdgeInsets.only(bottom: 12),
-                padding: EdgeInsets.all(16),
+          // Points and Participants
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Colors.white.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isCompleted ? AppColors.success : Colors.grey.shade300,
-                    width: isCompleted ? 2 : 1,
-                  ),
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isCompleted ? AppColors.success : Colors.transparent,
-                        border: Border.all(
-                          color: isCompleted ? AppColors.success : Colors.grey.shade400,
-                          width: 2,
-                        ),
-                      ),
-                      child: isCompleted
-                          ? Icon(Icons.check, color: Colors.white, size: 16)
-                          : null,
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        task,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: isCompleted ? Colors.grey : Colors.black87,
-                          decoration: isCompleted ? TextDecoration.lineThrough : null,
-                        ),
+                    Icon(Icons.star, color: Colors.white, size: 16),
+                    SizedBox(width: 4),
+                    Text(
+                      '${widget.challenge['points'] ?? 100} Points',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-            );
-          }).toList(),
+              SizedBox(width: 12),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.people, color: Colors.white, size: 16),
+                    SizedBox(width: 4),
+                    Text(
+                      '${widget.challenge['participants'] ?? 1234} joined',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildLeaderboard() {
+  Widget _buildStatsSection() {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Top Performers',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
+      padding: EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Color(0xFFF59E0B).withOpacity(0.1),
+            width: 1,
           ),
-          SizedBox(height: 12),
-          Container(
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              children: List.generate(3, (index) {
-                final names = ['Sarah Johnson', 'Mike Chen', 'Emma Wilson'];
-                final scores = [95, 87, 82];
-                final emojis = ['👩‍💻', '👨‍💼', '👩‍🎓'];
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildStatItem('87%', 'Success Rate', Color(0xFF10B981)),
+            _buildStatItem('2.5d', 'Avg Time', Color(0xFF8B5CF6)),
+            _buildStatItem('${widget.challenge['participants'] ?? 1234}', 'Participants', Color(0xFFF59E0B)),
+          ],
+        ),
+      ),
+    );
+  }
 
-                return Padding(
-                  padding: EdgeInsets.only(bottom: index < 2 ? 12 : 0),
+  Widget _buildRequirementsSection() {
+    final requirements = widget.challenge['requirements'] ?? [
+      'Complete all assigned tasks',
+      'Submit work before deadline',
+      'Follow the specified guidelines',
+      'Participate in group discussions',
+    ];
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Color(0xFFF59E0B).withOpacity(0.1),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '📋 Requirements',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: 16),
+            ...requirements.map((requirement) => Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: Color(0xFFF59E0B),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      requirement,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textPrimary,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProgressSection() {
+    final tasks = widget.challenge['tasks'] ?? [];
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Color(0xFFF59E0B).withOpacity(0.1),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '📊 Your Progress',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: 16),
+            LinearProgressIndicator(
+              value: _progress,
+              backgroundColor: Color(0xFFF59E0B).withOpacity(0.1),
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFF59E0B)),
+            ),
+            SizedBox(height: 8),
+            Text(
+              '${(_progress * 100).round()}% Complete (${_taskCompletionStatus.where((completed) => completed).length}/${tasks.length} tasks)',
+              style: TextStyle(
+                fontSize: 14,
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            SizedBox(height: 16),
+            Text(
+              'Tasks Completed:',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: 12),
+            ...tasks.asMap().entries.map((entry) {
+              final index = entry.key;
+              final task = entry.value;
+              final isCompleted = _taskCompletionStatus[index];
+
+              return GestureDetector(
+                onTap: !isCompleted ? () => _toggleTaskCompletion(index) : null,
+                child: Container(
+                  margin: EdgeInsets.only(bottom: 8),
+                  padding: EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isCompleted ? Color(0xFF10B981).withOpacity(0.1) : Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isCompleted ? Color(0xFF10B981) : Colors.grey.shade300,
+                      width: 1,
+                    ),
+                  ),
                   child: Row(
                     children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [AppColors.primaryBlue, AppColors.accentPurple],
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(child: Text(emojis[index], style: TextStyle(fontSize: 16))),
+                      Icon(
+                        isCompleted ? Icons.check_circle : Icons.circle_outlined,
+                        color: isCompleted ? Color(0xFF10B981) : Colors.grey.shade400,
+                        size: 20,
                       ),
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          names[index],
+                          task,
                           style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
+                            fontSize: 14,
+                            color: isCompleted ? Color(0xFF10B981) : AppColors.textPrimary,
+                            decoration: isCompleted ? TextDecoration.lineThrough : null,
+                            fontWeight: isCompleted ? FontWeight.w500 : FontWeight.normal,
                           ),
-                        ),
-                      ),
-                      Text(
-                        '${scores[index]} pts',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryBlue,
                         ),
                       ),
                     ],
                   ),
-                );
-              }),
-            ),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTipsSection() {
+    final tips = widget.challenge['tips'] ?? [
+      'Break down tasks into smaller, manageable steps',
+      'Set aside dedicated time each day for the challenge',
+      'Don\'t hesitate to ask for help in the community',
+      'Track your progress and celebrate small wins',
+      'Stay consistent even if progress seems slow',
+    ];
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Color(0xFFF59E0B).withOpacity(0.1),
+            width: 1,
           ),
-        ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '💡 Pro Tips',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: 16),
+            ...tips.map((tip) => Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: Color(0xFFF59E0B),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      tip,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textPrimary,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCommentsSection() {
+    final comments = widget.challenge['comments'] ?? [
+      {'user': 'Sarah J.', 'avatar': 'SJ', 'comment': 'This challenge really helped me improve my coding skills!', 'time': '2h ago'},
+      {'user': 'Mike C.', 'avatar': 'MC', 'comment': 'Great community support throughout the challenge.', 'time': '5h ago'},
+      {'user': 'Emma W.', 'avatar': 'EW', 'comment': 'The daily tasks are perfectly structured for beginners.', 'time': '1d ago'},
+    ];
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 24),
+      child: Container(
+        padding: EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Color(0xFFF59E0B).withOpacity(0.1),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  '💬 Community Comments',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Spacer(),
+                Text(
+                  '${widget.challenge['participantCount'] ?? 1234} participants',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            ...comments.map((comment) => Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: Color(0xFFF59E0B),
+                    child: Text(
+                      comment['avatar'],
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          comment['user'],
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          comment['comment'],
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          comment['time'],
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildBottomBar() {
     return Container(
-      padding: EdgeInsets.all(16),
+      padding: EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 12,
             offset: Offset(0, -4),
           ),
         ],
       ),
       child: SafeArea(
-        child: StudyHubButton(
-          text: widget.challenge.statusText,
-          onPressed: _handleChallengeAction,
-          backgroundColor: widget.challenge.isCompleted ? AppColors.success : null,
+        child: ElevatedButton(
+          onPressed: _handleJoinChallenge,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _isJoined ? Color(0xFF10B981) : Color(0xFFF59E0B),
+            foregroundColor: Colors.white,
+            padding: EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: Text(
+            _isJoined ? 'Continue Challenge' : 'Start Challenge',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       ),
     );
   }
 
-  void _toggleTaskCompletion(int index) {
-    setState(() {
-      _taskCompletionStatus[index] = !_taskCompletionStatus[index];
-    });
+  Widget _buildStatItem(String value, String label, Color color) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: AppColors.textSecondary,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
 
-    // Calculate new progress
-    final completedCount = _taskCompletionStatus.where((completed) => completed).length;
-    final newProgress = completedCount / widget.challenge.tasks.length;
-
-    if (newProgress == 1.0) {
-      CustomToast.show(
-        context,
-        'Challenge completed! 🎉 +${widget.challenge.pointsReward} points',
-        ToastType.success,
-      );
-    } else {
-      CustomToast.show(
-        context,
-        'Task completed! Keep going! 💪',
-        ToastType.success,
-      );
+  Color _getDifficultyColor(String difficulty) {
+    switch (difficulty) {
+      case 'Beginner':
+        return Color(0xFF10B981);
+      case 'Easy':
+        return Color(0xFF10B981);
+      case 'Medium':
+        return Color(0xFFF59E0B);
+      case 'Hard':
+        return Color(0xFFEF4444);
+      case 'Advanced':
+        return Color(0xFFEF4444);
+      default:
+        return Color(0xFF6B7280);
     }
   }
 
-  void _handleChallengeAction() {
-    if (widget.challenge.isCompleted) {
-      CustomToast.show(context, 'Challenge already completed!', ToastType.info);
-    } else if (widget.challenge.isJoined) {
-      // Already in detail view, just show encouragement
-      CustomToast.show(context, 'Keep going! You can do it! 💪', ToastType.info);
-    } else {
-      // Join challenge
+  void _toggleTaskCompletion(int index) {
+    setState(() {
+      _taskCompletionStatus[index] = !_taskCompletionStatus[index];
+      final completedCount = _taskCompletionStatus.where((completed) => completed).length;
+      final tasks = widget.challenge['tasks'] ?? [];
+      _progress = completedCount / tasks.length;
+
+      if (_progress == 1.0) {
+        CustomToast.show(
+          context,
+          '🎉 Challenge completed! +${widget.challenge['points'] ?? 100} points earned!',
+          ToastType.success,
+        );
+      }
+    });
+  }
+
+  void _handleJoinChallenge() {
+    if (_isJoined) {
       CustomToast.show(
         context,
-        'Joined ${widget.challenge.title}! 🎉',
+        'Keep going! You\'re doing great! 💪',
+        ToastType.info,
+      );
+    } else {
+      setState(() {
+        _isJoined = true;
+        _progress = 0.0;
+        _taskCompletionStatus = List.generate(
+          (widget.challenge['tasks'] ?? []).length,
+          (index) => false,
+        );
+      });
+
+      CustomToast.show(
+        context,
+        '🎉 Welcome to ${widget.challenge['title']}! Let\'s get started!',
         ToastType.success,
       );
-      // TODO: Update Hive with joined status
     }
   }
 }

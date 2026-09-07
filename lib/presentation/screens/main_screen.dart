@@ -1,35 +1,38 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'home/home_screen.dart';
 import 'groups/groups_screen.dart';
-import 'doubts/doubts_screen.dart';
-import 'challenges/challenges_screen.dart';
+import 'practice/practice_screen.dart';
 import 'profile/profile_screen.dart';
 import '../widgets/common/bottom_nav_bar.dart';
 
-/// MainScreen - Container for all 5 main app screens
+/// MainScreen - Container for all 4 main app screens
 /// 
 /// Features:
 /// - IndexedStack to preserve state between tabs
-/// - Bottom navigation with 5 tabs
+/// - Bottom navigation with 4 tabs (Chats, Discover, Learn, Profile)
 /// - Back button exits app from any tab
-class MainScreen extends StatefulWidget {
+class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
   @override
-  State<MainScreen> createState() => _MainScreenState();
+  ConsumerState<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends ConsumerState<MainScreen> {
   int _currentIndex = 0;
 
-  // Screens for each tab
+  // Screens for each tab - WhatsApp-style structure
+  // 0: Chats (Home - groups conversations)
+  // 1: Discover (Groups - find new groups)
+  // 2: Learn (Practice - questions, flashcards, quiz battles)
+  // 3: Profile (Profile - stats and settings)
   final List<Widget> _screens = const [
-    HomeScreen(),
-    GroupsScreen(),
-    DoubtsScreen(),
-    ChallengesScreen(),
-    ProfileScreen(),
+    HomeScreen(),    // Chats - WhatsApp-style group conversations
+    GroupsScreen(),  // Discover - Find and join new study groups
+    PracticeScreen(), // Learn - Practice questions, flashcards, quiz battles
+    ProfileScreen(), // Profile - Stats, achievements, settings
   ];
 
   void _onTabTapped(int index) {
@@ -63,7 +66,6 @@ class _MainScreenState extends State<MainScreen> {
         bottomNavigationBar: BottomNavBar(
           currentIndex: _currentIndex,
           onTabTapped: _onTabTapped,
-          unreadDoubtsCount: 5, // TODO: Get from provider
         ),
       ),
     );
